@@ -1,3 +1,8 @@
+# 5.1.3
+
+- [Fix] Prevent autoplay crashes when the current page is unavailable, NaN, or infinite. Autoplay resumes on the next interval once the page is valid (#358, #400, #408, #418).
+- [Fix] Wait for items before advancing and preserve the previous page change reason when autoplay skips a tick or pauses on the last page (#495, #498).
+
 # 5.1.2
 
 - [Fix] Fix memory leak by properly disposing PageController (#493)
