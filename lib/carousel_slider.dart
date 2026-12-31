@@ -139,13 +139,18 @@ class CarouselSliderState extends State<CarouselSlider>
               return;
             }
 
-            CarouselPageChangedReason previousReason = mode;
-            changeMode(CarouselPageChangedReason.timed);
-            int nextPage = carouselState!.pageController!.page!.round() + 1;
-            int itemCount = widget.itemCount ?? widget.items!.length;
+            // PageController.page requires exactly one attached PageView.
+            final controller = carouselState?.pageController;
+            if (controller == null || controller.positions.length != 1) return;
 
-            if (nextPage >= itemCount &&
-                widget.options.enableInfiniteScroll == false) {
+            final currentPage = controller.page;
+            if (currentPage == null || !currentPage.isFinite) return;
+
+            final itemCount = widget.itemCount ?? 0;
+            if (itemCount == 0) return;
+
+            int nextPage = currentPage.round() + 1;
+            if (nextPage >= itemCount && !widget.options.enableInfiniteScroll) {
               if (widget.options.pauseAutoPlayInFiniteScroll) {
                 clearTimer();
                 return;
@@ -153,7 +158,9 @@ class CarouselSliderState extends State<CarouselSlider>
               nextPage = 0;
             }
 
-            carouselState!.pageController!
+            final previousReason = mode;
+            changeMode(CarouselPageChangedReason.timed);
+            controller
                 .animateToPage(nextPage,
                     duration: widget.options.autoPlayAnimationDuration,
                     curve: widget.options.autoPlayCurve)
@@ -294,9 +301,9 @@ class CarouselSliderState extends State<CarouselSlider>
 
   @override
   void dispose() {
+    clearTimer();
     pageController?.dispose();
     super.dispose();
-    clearTimer();
   }
 
   @override
