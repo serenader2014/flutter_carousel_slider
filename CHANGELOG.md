@@ -1,3 +1,9 @@
+# 5.1.4
+
+- [Fix] Prevent controller calls from throwing before attachment or after disposal. Rebind the controller when a slider is rebuilt with a different one (#199, #267, #446).
+- [Fix] Use the default animation duration and curve when either parameter is explicitly null (#298).
+- [Fix] Guard next and previous page navigation before layout and prevent stale animations from restarting autoplay after a controller change or disposal (#417, #501).
+
 # 5.1.3
 
 - [Fix] Prevent autoplay crashes when the current page is unavailable, NaN, or infinite. Autoplay resumes on the next interval once the page is valid (#358, #400, #408, #418).
