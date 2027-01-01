@@ -30,7 +30,7 @@ class CarouselSlider extends StatefulWidget {
   /// with Hero.
   final ExtendedIndexedWidgetBuilder? itemBuilder;
 
-  /// A [MapController], used to control the map.
+  /// Controls this carousel while it is mounted.
   final CarouselSliderControllerImpl _carouselController;
 
   final int? itemCount;
@@ -68,7 +68,8 @@ class CarouselSlider extends StatefulWidget {
 
 class CarouselSliderState extends State<CarouselSlider>
     with TickerProviderStateMixin {
-  final CarouselSliderControllerImpl carouselController;
+  CarouselSliderControllerImpl _carouselController;
+  CarouselSliderControllerImpl get carouselController => _carouselController;
   Timer? timer;
 
   CarouselOptions get options => widget.options;
@@ -80,7 +81,7 @@ class CarouselSliderState extends State<CarouselSlider>
   /// mode is related to why the page is being changed
   CarouselPageChangedReason mode = CarouselPageChangedReason.controller;
 
-  CarouselSliderState(this.carouselController);
+  CarouselSliderState(this._carouselController);
 
   void changeMode(CarouselPageChangedReason _mode) {
     mode = _mode;
@@ -88,20 +89,23 @@ class CarouselSliderState extends State<CarouselSlider>
 
   @override
   void didUpdateWidget(CarouselSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
     carouselState!.options = options;
     carouselState!.itemCount = widget.itemCount;
 
-    // pageController needs to be re-initialized to respond to state changes
-    pageController = PageController(
-      viewportFraction: options.viewportFraction,
-      initialPage: carouselState!.realPage,
-    );
-    carouselState!.pageController = pageController;
+    if (oldWidget.options.viewportFraction != options.viewportFraction) {
+      pageController?.dispose();
+      _initPageController();
+    }
+
+    if (!identical(carouselController, widget._carouselController)) {
+      carouselController.detach(carouselState);
+      _carouselController = widget._carouselController;
+      carouselController.state = carouselState;
+    }
 
     // handle autoplay when state changes
     handleAutoPlay();
-
-    super.didUpdateWidget(oldWidget);
   }
 
   @override
@@ -111,13 +115,16 @@ class CarouselSliderState extends State<CarouselSlider>
         CarouselState(this.options, clearTimer, resumeTimer, this.changeMode);
 
     carouselState!.itemCount = widget.itemCount;
-    carouselController.state = carouselState;
     carouselState!.initialPage = widget.options.initialPage;
     carouselState!.realPage = options.enableInfiniteScroll
         ? carouselState!.realPage + carouselState!.initialPage
         : carouselState!.initialPage;
+    _initPageController();
+    carouselController.state = carouselState;
     handleAutoPlay();
+  }
 
+  void _initPageController() {
     pageController = PageController(
       viewportFraction: options.viewportFraction,
       initialPage: carouselState!.realPage,
@@ -177,7 +184,7 @@ class CarouselSliderState extends State<CarouselSlider>
   }
 
   void resumeTimer() {
-    if (timer == null) {
+    if (mounted && timer == null) {
       timer = getTimer();
     }
   }
@@ -301,6 +308,7 @@ class CarouselSliderState extends State<CarouselSlider>
 
   @override
   void dispose() {
+    carouselController.detach(carouselState);
     clearTimer();
     pageController?.dispose();
     super.dispose();
